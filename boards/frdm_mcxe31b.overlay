@@ -1,0 +1,24 @@
+/*
+ * Copyright 2026 Jan-Willem Smaal <usenet@gispen.org>
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/ {
+	chosen {
+		zephyr,settings-partition = &storage_partition;
+	};
+};
+
+&code_partition {
+	reg = <0x00000100 (DT_SIZE_K(3888) - 0x100)>;
+};
+
+&flash0 {
+	partitions {
+		storage_partition: partition@3cc000 {
+			compatible = "zephyr,mapped-partition";
+			label = "storage";
+			reg = <0x003cc000 DT_SIZE_K(32)>;
+		};
+	};
+};

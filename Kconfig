@@ -1,0 +1,31 @@
+# Copyright 2026 Jan-Willem Smaal <usenet@gispen.org>
+# SPDX-License-Identifier: Apache-2.0
+
+mainmenu "MCXE31B SNTP Clock Application"
+
+config APP_SNTP_SERVER_ADDRESS
+	string "Default SNTP/NTP server hostname or IPv4 address"
+	default "pool.ntp.org"
+	help
+	  Fallback NTP server address used when DHCPv4 Option 42 is not
+	  provided by the DHCP server.
+
+config APP_SNTP_SERVER_PORT
+	int "SNTP/NTP server UDP port"
+	default 123
+	help
+	  UDP port number for NTP queries.
+
+config APP_SNTP_TIMEOUT_MS
+	int "SNTP/NTP response timeout in milliseconds"
+	default 4000
+	help
+	  Maximum duration in milliseconds to wait for an NTP response.
+
+config APP_SNTP_SYNC_INTERVAL_SEC
+	int "SNTP/NTP synchronisation interval in seconds"
+	default 60
+	help
+	  Interval in seconds between periodic NTP queries.
+
+source "Kconfig.zephyr"
