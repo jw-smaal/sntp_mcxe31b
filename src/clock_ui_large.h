@@ -31,7 +31,6 @@ typedef void (*clock_ui_large_tap_cb_t)(void *user_data);
 struct clock_ui_large_view {
 	lv_obj_t *screen;
 	lv_obj_t *time_label;
-	lv_obj_t *subsec_arc;
 	lv_obj_t *date_label;
 	clock_ui_large_tap_cb_t tap_cb;
 	void *tap_user_data;

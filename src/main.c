@@ -51,12 +51,6 @@ LOG_MODULE_REGISTER(app_sntp_clock, CONFIG_LOG_DEFAULT_LEVEL);
 /** @brief Minimum LVGL loop sleep duration in milliseconds to avoid busy waiting. */
 #define APP_UI_MIN_SLEEP_MS		1U
 
-/** @brief Milliseconds per decisecond (0.1 second display tick). */
-#define APP_MSEC_PER_DECISEC		100ULL
-
-/** @brief Deciseconds per second. */
-#define APP_DECISEC_PER_SEC		10ULL
-
 /** @brief Event mask monitored for IPv4 DHCP address changes. */
 #define APP_NET_MGMT_EVENT_MASK		(NET_EVENT_IPV4_ADDR_ADD | NET_EVENT_IPV4_ADDR_DEL)
 
@@ -260,8 +254,6 @@ static void ntp_sync_thread_entry(void *p1, void *p2, void *p3)
 			ctx->sync_unix_ms = ntp_data.unix_time_ms;
 			ctx->ui_state.ntp_synced = true;
 			ctx->ui_state.unix_seconds = ntp_data.unix_time_ms / MSEC_PER_SEC;
-			ctx->ui_state.tenths = (uint8_t)((ntp_data.unix_time_ms / APP_MSEC_PER_DECISEC) %
-							 APP_DECISEC_PER_SEC);
 			ctx->ui_state.stratum = ntp_data.stratum;
 			ctx->ui_state.precision = ntp_data.precision;
 			ctx->ui_state.root_delay_us = ntp_data.root_delay_us;
@@ -292,7 +284,7 @@ static void ntp_sync_thread_entry(void *p1, void *p2, void *p3)
 }
 
 static bool sample_current_state(struct app_clock_ctx *ctx,
-				 uint64_t *last_displayed_decisec,
+				 uint64_t *last_displayed_sec,
 				 struct clock_ui_state *out_snapshot,
 				 uint32_t *ms_until_next_tick)
 {
@@ -305,21 +297,20 @@ static bool sample_current_state(struct app_clock_ctx *ctx,
 	if (ctx->ui_state.ntp_synced) {
 		int64_t elapsed_ms = k_uptime_get() - ctx->sync_uptime_ms;
 		uint64_t now_unix_ms = ctx->sync_unix_ms;
-		uint64_t current_decisec;
+		uint64_t current_sec;
 		uint32_t remainder_ms;
 
 		if (elapsed_ms > 0) {
 			now_unix_ms += (uint64_t)elapsed_ms;
 		}
 
-		current_decisec = now_unix_ms / APP_MSEC_PER_DECISEC;
-		remainder_ms = (uint32_t)(now_unix_ms % APP_MSEC_PER_DECISEC);
-		*ms_until_next_tick = (uint32_t)APP_MSEC_PER_DECISEC - remainder_ms;
-		ctx->ui_state.unix_seconds = current_decisec / APP_DECISEC_PER_SEC;
-		ctx->ui_state.tenths = (uint8_t)(current_decisec % APP_DECISEC_PER_SEC);
+		current_sec = now_unix_ms / MSEC_PER_SEC;
+		remainder_ms = (uint32_t)(now_unix_ms % MSEC_PER_SEC);
+		*ms_until_next_tick = (uint32_t)MSEC_PER_SEC - remainder_ms;
+		ctx->ui_state.unix_seconds = current_sec;
 
-		if (current_decisec != *last_displayed_decisec) {
-			*last_displayed_decisec = current_decisec;
+		if (current_sec != *last_displayed_sec) {
+			*last_displayed_sec = current_sec;
 			should_redraw = true;
 		}
 	}
@@ -353,7 +344,7 @@ int main(void)
 {
 	static struct app_clock_ctx app_ctx;
 	struct clock_ui_state snapshot;
-	uint64_t last_displayed_decisec = 0ULL;
+	uint64_t last_displayed_sec = 0ULL;
 	int8_t saved_tz_offset = CLOCK_UI_TZ_DEFAULT_HOURS;
 	int ret;
 
@@ -410,7 +401,7 @@ int main(void)
 		uint32_t sleep_ms;
 		uint32_t next_tick_ms;
 
-		if (sample_current_state(&app_ctx, &last_displayed_decisec,
+		if (sample_current_state(&app_ctx, &last_displayed_sec,
 					 &snapshot, &next_tick_ms)) {
 			clock_ui_update(&app_ctx.ui_ctx, &snapshot);
 		}

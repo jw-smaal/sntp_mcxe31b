@@ -35,7 +35,6 @@ struct clock_ui_state {
 	bool dhcp_bound;
 	bool ntp_synced;
 	uint64_t unix_seconds;
-	uint8_t tenths;
 	uint8_t stratum;
 	int8_t precision;
 	uint32_t root_delay_us;
