@@ -17,6 +17,7 @@
 #include <stdint.h>
 #include <zephyr/device.h>
 
+#include "clock_ui_dtg.h"
 #include "clock_ui_large.h"
 #include "clock_ui_verbose.h"
 #include "ntp.h"
@@ -35,6 +36,7 @@ struct clock_ui_state {
 	bool dhcp_bound;
 	bool ntp_synced;
 	uint64_t unix_seconds;
+	uint16_t subsec_ms;
 	uint8_t stratum;
 	int8_t precision;
 	uint32_t root_delay_us;
@@ -50,7 +52,8 @@ struct clock_ui_state {
  */
 enum clock_ui_mode {
 	CLOCK_UI_MODE_VERBOSE = 0,
-	CLOCK_UI_MODE_LARGE
+	CLOCK_UI_MODE_LARGE,
+	CLOCK_UI_MODE_DTG
 };
 
 /**
@@ -72,6 +75,7 @@ struct clock_ui_ctx {
 	struct clock_ui_state last_state;
 	struct clock_ui_verbose_view verbose_view;
 	struct clock_ui_large_view large_view;
+	struct clock_ui_dtg_view dtg_view;
 	clock_ui_tz_changed_cb_t tz_changed_cb;
 	void *tz_changed_user_data;
 };

@@ -13,4 +13,5 @@ target_sources(app PRIVATE
 	src/clock_ui_common.c
 	src/clock_ui_verbose.c
 	src/clock_ui_large.c
+	src/clock_ui_dtg.c
 )

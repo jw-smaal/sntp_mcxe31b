@@ -54,10 +54,10 @@ struct clock_ui_state;
 #define CLOCK_UI_TIME_BUF_LEN		32U
 
 /** @brief Buffer size for formatted date strings. */
-#define CLOCK_UI_DATE_BUF_LEN		48U
+#define CLOCK_UI_DATE_BUF_LEN		56U
 
-/** @brief Buffer size for formatted timezone offset strings (e.g. "UTC+14"). */
-#define CLOCK_UI_TZ_BUF_LEN		12U
+/** @brief Buffer size for formatted timezone offset strings (e.g. "UTC-1 NOVEMBER"). */
+#define CLOCK_UI_TZ_BUF_LEN		24U
 
 /**
  * @brief Update an LVGL label only when its text content differs.
@@ -68,7 +68,21 @@ struct clock_ui_state;
 void clock_ui_update_label(lv_obj_t *label, const char *text);
 
 /**
- * @brief Format a whole-hour UTC offset as "UTC", "UTC+N", or "UTC-N".
+ * @brief Look up the NATO ACP 121 military time-zone phonetic name for a UTC offset.
+ *
+ * Covers whole-hour offsets from UTC-12 (YANKEE) through UTC+12 (MIKE), omitting
+ * Juliet per ACP 121. Returns NULL for offsets without an assigned NATO zone
+ * letter (e.g. UTC+13 and UTC+14).
+ *
+ * @param utc_offset_hours Signed whole-hour offset from UTC.
+ * @return Pointer to a constant uppercase phonetic name, or NULL if unassigned.
+ */
+const char *clock_ui_tz_nato_name(int8_t utc_offset_hours);
+
+/**
+ * @brief Format a whole-hour UTC offset with its NATO phonetic zone name if defined.
+ *
+ * Examples: "UTC ZULU", "UTC+1 ALPHA", "UTC-1 NOVEMBER", "UTC+14".
  *
  * @param utc_offset_hours Signed whole-hour offset from UTC (-12..+14).
  * @param buf Destination buffer for the formatted timezone string.
@@ -92,5 +106,30 @@ void clock_ui_format_time_and_date(const struct clock_ui_state *state,
 				   char *time_buf, size_t time_buf_len,
 				   char *date_buf, size_t date_buf_len,
 				   bool append_tz);
+
+/**
+ * @brief Create a bottom-edge sub-second runner blip widget on a screen.
+ *
+ * The widget starts hidden and is non-clickable so screen taps pass through.
+ * Caller must hold the LVGL lock.
+ *
+ * @param parent Parent LVGL screen object.
+ * @param colour_hex 24-bit RGB hex foreground colour for the blip.
+ * @return Pointer to the created LVGL object, or NULL if @p parent is NULL.
+ */
+lv_obj_t *clock_ui_subsec_dot_create(lv_obj_t *parent, uint32_t colour_hex);
+
+/**
+ * @brief Update the visibility and horizontal position of a sub-second runner blip.
+ *
+ * Hides the blip when unsynchronised or at the start of the second (t = 0.0 s),
+ * and moves it linearly from left to right across the screen as @p subsec_ms
+ * advances toward 1.0 s. Caller must hold the LVGL lock.
+ *
+ * @param dot Pointer to the LVGL blip widget created by clock_ui_subsec_dot_create().
+ * @param ntp_synced True when the clock is synchronised to NTP.
+ * @param subsec_ms Milliseconds elapsed within the current second (0..999).
+ */
+void clock_ui_subsec_dot_update(lv_obj_t *dot, bool ntp_synced, uint16_t subsec_ms);
 
 #endif /* CLOCK_UI_COMMON_H_ */

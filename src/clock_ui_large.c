@@ -90,6 +90,9 @@ void clock_ui_large_create(struct clock_ui_large_view *view,
 	lv_label_set_text(view->date_label, "Waiting for NTP sync...");
 	lv_obj_align(view->date_label, LV_ALIGN_CENTER, 0,
 		     CLOCK_UI_LARGE_DATE_Y_OFFSET_PX);
+
+	view->subsec_dot = clock_ui_subsec_dot_create(view->screen,
+						      CLOCK_UI_COLOR_TEXT_ACCENT);
 }
 
 void clock_ui_large_render(struct clock_ui_large_view *view,
@@ -109,4 +112,5 @@ void clock_ui_large_render(struct clock_ui_large_view *view,
 
 	clock_ui_update_label(view->time_label, time_buf);
 	clock_ui_update_label(view->date_label, date_buf);
+	clock_ui_subsec_dot_update(view->subsec_dot, state->ntp_synced, state->subsec_ms);
 }

@@ -56,16 +56,16 @@
 #define CLOCK_UI_TIME_Y_OFFSET_PX	14
 
 /** @brief Horizontal offset of the left-aligned time label inside the clock card in pixels. */
-#define CLOCK_UI_TIME_X_OFFSET_PX	24
+#define CLOCK_UI_TIME_X_OFFSET_PX	14
 
 /** @brief Width of the timezone selector dropdown in pixels. */
-#define CLOCK_UI_TZ_DD_WIDTH_PX		136
+#define CLOCK_UI_TZ_DD_WIDTH_PX		192
 
 /** @brief Height of the timezone selector dropdown in pixels. */
 #define CLOCK_UI_TZ_DD_HEIGHT_PX	44
 
 /** @brief Horizontal offset of the right-aligned timezone dropdown in pixels. */
-#define CLOCK_UI_TZ_DD_X_OFFSET_PX	-24
+#define CLOCK_UI_TZ_DD_X_OFFSET_PX	-10
 
 /** @brief Vertical offset of the timezone dropdown inside the clock card in pixels. */
 #define CLOCK_UI_TZ_DD_Y_OFFSET_PX	18
@@ -101,11 +101,15 @@
 
 /** @brief Static newline-separated timezone options ordered from UTC-12 to UTC+14. */
 static const char clock_ui_tz_options[] =
-	"UTC-12\nUTC-11\nUTC-10\nUTC-9\nUTC-8\nUTC-7\n"
-	"UTC-6\nUTC-5\nUTC-4\nUTC-3\nUTC-2\nUTC-1\n"
-	"UTC\n"
-	"UTC+1\nUTC+2\nUTC+3\nUTC+4\nUTC+5\nUTC+6\n"
-	"UTC+7\nUTC+8\nUTC+9\nUTC+10\nUTC+11\nUTC+12\n"
+	"UTC-12 YANKEE\nUTC-11 X-RAY\nUTC-10 WHISKEY\n"
+	"UTC-9 VICTOR\nUTC-8 UNIFORM\nUTC-7 TANGO\n"
+	"UTC-6 SIERRA\nUTC-5 ROMEO\nUTC-4 QUEBEC\n"
+	"UTC-3 PAPA\nUTC-2 OSCAR\nUTC-1 NOVEMBER\n"
+	"UTC ZULU\n"
+	"UTC+1 ALPHA\nUTC+2 BRAVO\nUTC+3 CHARLIE\n"
+	"UTC+4 DELTA\nUTC+5 ECHO\nUTC+6 FOXTROT\n"
+	"UTC+7 GOLF\nUTC+8 HOTEL\nUTC+9 INDIA\n"
+	"UTC+10 KILO\nUTC+11 LIMA\nUTC+12 MIKE\n"
 	"UTC+13\nUTC+14";
 
 static void style_card_panel(lv_obj_t *panel, int32_t width, int32_t height, int32_t y_offset)
@@ -140,7 +144,7 @@ static void style_tz_dropdown_list(lv_obj_t *list)
 	lv_obj_set_style_radius(list, CLOCK_UI_TZ_DD_RADIUS_PX, LV_PART_MAIN);
 	lv_obj_set_style_text_color(list, lv_color_hex(CLOCK_UI_COLOR_TEXT_PRIMARY),
 				    LV_PART_MAIN);
-	lv_obj_set_style_text_font(list, &lv_font_montserrat_18, LV_PART_MAIN);
+	lv_obj_set_style_text_font(list, &lv_font_montserrat_16, LV_PART_MAIN);
 	lv_obj_set_style_max_height(list, CLOCK_UI_TZ_LIST_MAX_HEIGHT_PX, LV_PART_MAIN);
 
 	lv_obj_set_style_bg_color(list, lv_color_hex(CLOCK_UI_COLOR_TEXT_ACCENT), sel_checked);
@@ -311,7 +315,7 @@ void clock_ui_verbose_create(struct clock_ui_verbose_view *view,
 				      LV_PART_MAIN);
 	lv_obj_set_style_border_width(view->tz_dropdown, CLOCK_UI_CARD_BORDER_PX, LV_PART_MAIN);
 	lv_obj_set_style_radius(view->tz_dropdown, CLOCK_UI_TZ_DD_RADIUS_PX, LV_PART_MAIN);
-	lv_obj_set_style_text_font(view->tz_dropdown, &lv_font_montserrat_18, LV_PART_MAIN);
+	lv_obj_set_style_text_font(view->tz_dropdown, &lv_font_montserrat_16, LV_PART_MAIN);
 	lv_obj_set_style_text_color(view->tz_dropdown,
 				    lv_color_hex(CLOCK_UI_COLOR_TEXT_PRIMARY), LV_PART_MAIN);
 	lv_obj_set_style_text_color(view->tz_dropdown,

@@ -28,6 +28,8 @@ static void render_active_screen_locked(struct clock_ui_ctx *ctx,
 	if (ctx->mode == CLOCK_UI_MODE_LARGE) {
 		clock_ui_large_render(&ctx->large_view, state,
 				      ctx->utc_offset_hours);
+	} else if (ctx->mode == CLOCK_UI_MODE_DTG) {
+		clock_ui_dtg_render(&ctx->dtg_view, state);
 	} else {
 		clock_ui_verbose_render(&ctx->verbose_view, state,
 					ctx->utc_offset_hours);
@@ -47,6 +49,10 @@ static void on_screen_tapped(void *user_data)
 		ctx->mode = CLOCK_UI_MODE_LARGE;
 		target_screen = ctx->large_view.screen;
 		LOG_INF("Display mode: large clock");
+	} else if (ctx->mode == CLOCK_UI_MODE_LARGE) {
+		ctx->mode = CLOCK_UI_MODE_DTG;
+		target_screen = ctx->dtg_view.screen;
+		LOG_INF("Display mode: military DTG (Zulu)");
 	} else {
 		ctx->mode = CLOCK_UI_MODE_VERBOSE;
 		target_screen = ctx->verbose_view.screen;
@@ -126,6 +132,7 @@ int clock_ui_init(struct clock_ui_ctx *ctx,
 				on_screen_tapped, ctx,
 				on_timezone_changed, ctx);
 	clock_ui_large_create(&ctx->large_view, on_screen_tapped, ctx);
+	clock_ui_dtg_create(&ctx->dtg_view, on_screen_tapped, ctx);
 #ifndef CONFIG_LV_Z_RUN_LVGL_ON_WORKQUEUE
 	lv_timer_handler();
 #endif
