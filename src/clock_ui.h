@@ -65,12 +65,22 @@ enum clock_ui_mode {
 typedef void (*clock_ui_tz_changed_cb_t)(int8_t offset_hours, void *user_data);
 
 /**
+ * @brief Callback invoked when the user changes the military DTG digit format in the UI.
+ *
+ * @param dtg_format Selected DTG digit precision (6-digit or 8-digit).
+ * @param user_data Opaque pointer registered with clock_ui_init().
+ */
+typedef void (*clock_ui_dtg_changed_cb_t)(enum clock_ui_dtg_format dtg_format,
+					  void *user_data);
+
+/**
  * @brief Encapsulated LVGL controller context for the SNTP clock display.
  */
 struct clock_ui_ctx {
 	const struct device *display_dev;
 	enum clock_ui_mode mode;
 	int8_t utc_offset_hours;
+	enum clock_ui_dtg_format dtg_format;
 	bool has_state;
 	struct clock_ui_state last_state;
 	struct clock_ui_verbose_view verbose_view;
@@ -78,6 +88,8 @@ struct clock_ui_ctx {
 	struct clock_ui_dtg_view dtg_view;
 	clock_ui_tz_changed_cb_t tz_changed_cb;
 	void *tz_changed_user_data;
+	clock_ui_dtg_changed_cb_t dtg_changed_cb;
+	void *dtg_changed_user_data;
 };
 
 /**
@@ -85,14 +97,20 @@ struct clock_ui_ctx {
  *
  * @param ctx Pointer to the UI context structure.
  * @param initial_utc_offset Initial signed whole-hour UTC offset (-12..+14).
+ * @param initial_dtg_format Initial military DTG digit format (6-digit or 8-digit).
  * @param tz_cb Optional callback invoked whenever the user changes the timezone, or NULL.
  * @param tz_user_data Opaque pointer passed to @p tz_cb.
+ * @param dtg_cb Optional callback invoked whenever the user changes the DTG format, or NULL.
+ * @param dtg_user_data Opaque pointer passed to @p dtg_cb.
  * @return 0 on success, or a negative errno code on failure.
  */
 int clock_ui_init(struct clock_ui_ctx *ctx,
 		  int8_t initial_utc_offset,
+		  enum clock_ui_dtg_format initial_dtg_format,
 		  clock_ui_tz_changed_cb_t tz_cb,
-		  void *tz_user_data);
+		  void *tz_user_data,
+		  clock_ui_dtg_changed_cb_t dtg_cb,
+		  void *dtg_user_data);
 
 /**
  * @brief Update the active clock view from the current application state snapshot.

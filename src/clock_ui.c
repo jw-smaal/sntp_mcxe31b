@@ -29,10 +29,11 @@ static void render_active_screen_locked(struct clock_ui_ctx *ctx,
 		clock_ui_large_render(&ctx->large_view, state,
 				      ctx->utc_offset_hours);
 	} else if (ctx->mode == CLOCK_UI_MODE_DTG) {
-		clock_ui_dtg_render(&ctx->dtg_view, state);
+		clock_ui_dtg_render(&ctx->dtg_view, state,
+				    ctx->utc_offset_hours, ctx->dtg_format);
 	} else {
 		clock_ui_verbose_render(&ctx->verbose_view, state,
-					ctx->utc_offset_hours);
+					ctx->utc_offset_hours, ctx->dtg_format);
 	}
 }
 
@@ -104,10 +105,45 @@ static void on_timezone_changed(int8_t offset_hours, void *user_data)
 	}
 }
 
+static enum clock_ui_dtg_format sanitise_dtg_format(enum clock_ui_dtg_format dtg_format)
+{
+	if (dtg_format == CLOCK_UI_DTG_FMT_6_DIGIT) {
+		return CLOCK_UI_DTG_FMT_6_DIGIT;
+	}
+
+	return CLOCK_UI_DTG_FMT_8_DIGIT;
+}
+
+static void on_dtg_format_changed(enum clock_ui_dtg_format dtg_format, void *user_data)
+{
+	struct clock_ui_ctx *ctx = (struct clock_ui_ctx *)user_data;
+	bool changed;
+
+	if (ctx == NULL) {
+		return;
+	}
+
+	dtg_format = sanitise_dtg_format(dtg_format);
+	changed = (dtg_format != ctx->dtg_format);
+	ctx->dtg_format = dtg_format;
+	LOG_INF("Display DTG format: %u-digit", (unsigned int)ctx->dtg_format);
+
+	if (ctx->has_state) {
+		render_active_screen_locked(ctx, &ctx->last_state);
+	}
+
+	if (changed && (ctx->dtg_changed_cb != NULL)) {
+		ctx->dtg_changed_cb(ctx->dtg_format, ctx->dtg_changed_user_data);
+	}
+}
+
 int clock_ui_init(struct clock_ui_ctx *ctx,
 		  int8_t initial_utc_offset,
+		  enum clock_ui_dtg_format initial_dtg_format,
 		  clock_ui_tz_changed_cb_t tz_cb,
-		  void *tz_user_data)
+		  void *tz_user_data,
+		  clock_ui_dtg_changed_cb_t dtg_cb,
+		  void *dtg_user_data)
 {
 	int ret;
 
@@ -118,8 +154,11 @@ int clock_ui_init(struct clock_ui_ctx *ctx,
 	memset(ctx, 0, sizeof(*ctx));
 	ctx->mode = CLOCK_UI_MODE_VERBOSE;
 	ctx->utc_offset_hours = clamp_tz_offset(initial_utc_offset);
+	ctx->dtg_format = sanitise_dtg_format(initial_dtg_format);
 	ctx->tz_changed_cb = tz_cb;
 	ctx->tz_changed_user_data = tz_user_data;
+	ctx->dtg_changed_cb = dtg_cb;
+	ctx->dtg_changed_user_data = dtg_user_data;
 
 	ctx->display_dev = DEVICE_DT_GET(DT_CHOSEN(zephyr_display));
 	if (!device_is_ready(ctx->display_dev)) {
@@ -128,11 +167,13 @@ int clock_ui_init(struct clock_ui_ctx *ctx,
 	}
 
 	lvgl_lock();
-	clock_ui_verbose_create(&ctx->verbose_view, ctx->utc_offset_hours,
+	clock_ui_verbose_create(&ctx->verbose_view,
+				ctx->utc_offset_hours, ctx->dtg_format,
 				on_screen_tapped, ctx,
-				on_timezone_changed, ctx);
+				on_timezone_changed, ctx,
+				on_dtg_format_changed, ctx);
 	clock_ui_large_create(&ctx->large_view, on_screen_tapped, ctx);
-	clock_ui_dtg_create(&ctx->dtg_view, on_screen_tapped, ctx);
+	clock_ui_dtg_create(&ctx->dtg_view, ctx->dtg_format, on_screen_tapped, ctx);
 #ifndef CONFIG_LV_Z_RUN_LVGL_ON_WORKQUEUE
 	lv_timer_handler();
 #endif

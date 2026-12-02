@@ -52,8 +52,11 @@
 /** @brief Vertical offset of the date label inside the clock card in pixels. */
 #define CLOCK_UI_DATE_Y_OFFSET_PX	-14
 
+/** @brief Fixed width of the left-aligned date label inside the clock card in pixels. */
+#define CLOCK_UI_DATE_WIDTH_PX		220
+
 /** @brief Vertical offset of the time label inside the clock card in pixels. */
-#define CLOCK_UI_TIME_Y_OFFSET_PX	14
+#define CLOCK_UI_TIME_Y_OFFSET_PX	12
 
 /** @brief Horizontal offset of the left-aligned time label inside the clock card in pixels. */
 #define CLOCK_UI_TIME_X_OFFSET_PX	14
@@ -68,7 +71,13 @@
 #define CLOCK_UI_TZ_DD_X_OFFSET_PX	-10
 
 /** @brief Vertical offset of the timezone dropdown inside the clock card in pixels. */
-#define CLOCK_UI_TZ_DD_Y_OFFSET_PX	18
+#define CLOCK_UI_TZ_DD_Y_OFFSET_PX	12
+
+/** @brief Height of the DTG format toggle button in pixels. */
+#define CLOCK_UI_DTG_BTN_HEIGHT_PX	40
+
+/** @brief Bottom vertical offset of the DTG format toggle button inside the clock card. */
+#define CLOCK_UI_DTG_BTN_Y_OFFSET_PX	-10
 
 /** @brief Corner radius of the timezone dropdown button and list in pixels. */
 #define CLOCK_UI_TZ_DD_RADIUS_PX	6
@@ -213,6 +222,39 @@ static void tz_dropdown_event_cb(lv_event_t *e)
 	}
 }
 
+static const char *dtg_format_button_text(enum clock_ui_dtg_format dtg_format)
+{
+	if (dtg_format == CLOCK_UI_DTG_FMT_6_DIGIT) {
+		return "DTG: 6-DIGIT";
+	}
+
+	return "DTG: 8-DIGIT";
+}
+
+static void dtg_btn_event_cb(lv_event_t *e)
+{
+	struct clock_ui_verbose_view *view =
+		(struct clock_ui_verbose_view *)lv_event_get_user_data(e);
+	enum clock_ui_dtg_format next_fmt;
+
+	if (view == NULL) {
+		return;
+	}
+
+	if (view->dtg_format == CLOCK_UI_DTG_FMT_6_DIGIT) {
+		next_fmt = CLOCK_UI_DTG_FMT_8_DIGIT;
+	} else {
+		next_fmt = CLOCK_UI_DTG_FMT_6_DIGIT;
+	}
+
+	view->dtg_format = next_fmt;
+	clock_ui_update_label(view->dtg_btn_label, dtg_format_button_text(next_fmt));
+
+	if (view->dtg_cb != NULL) {
+		view->dtg_cb(next_fmt, view->dtg_user_data);
+	}
+}
+
 static uint32_t select_status_colour(const struct clock_ui_state *state)
 {
 	if (!state->link_up) {
@@ -240,10 +282,13 @@ static uint32_t select_status_colour(const struct clock_ui_state *state)
 
 void clock_ui_verbose_create(struct clock_ui_verbose_view *view,
 			     int8_t initial_utc_offset,
+			     enum clock_ui_dtg_format initial_dtg_format,
 			     clock_ui_verbose_tap_cb_t tap_cb,
 			     void *tap_user_data,
 			     clock_ui_verbose_tz_cb_t tz_cb,
-			     void *tz_user_data)
+			     void *tz_user_data,
+			     clock_ui_verbose_dtg_cb_t dtg_cb,
+			     void *dtg_user_data)
 {
 	uint32_t initial_tz_idx;
 
@@ -258,11 +303,19 @@ void clock_ui_verbose_create(struct clock_ui_verbose_view *view,
 		initial_tz_idx = CLOCK_UI_TZ_DEFAULT_IDX;
 	}
 
+	if (initial_dtg_format == CLOCK_UI_DTG_FMT_6_DIGIT) {
+		view->dtg_format = CLOCK_UI_DTG_FMT_6_DIGIT;
+	} else {
+		view->dtg_format = CLOCK_UI_DTG_FMT_8_DIGIT;
+	}
+
 	view->suppress_next_click = false;
 	view->tap_cb = tap_cb;
 	view->tap_user_data = tap_user_data;
 	view->tz_cb = tz_cb;
 	view->tz_user_data = tz_user_data;
+	view->dtg_cb = dtg_cb;
+	view->dtg_user_data = dtg_user_data;
 
 	view->screen = lv_screen_active();
 	lv_obj_set_style_bg_color(view->screen, lv_color_hex(CLOCK_UI_COLOR_BG), LV_PART_MAIN);
@@ -325,12 +378,41 @@ void clock_ui_verbose_create(struct clock_ui_verbose_view *view,
 	lv_obj_add_event_cb(view->tz_dropdown, tz_dropdown_event_cb, LV_EVENT_READY, view);
 	lv_obj_add_event_cb(view->tz_dropdown, tz_dropdown_event_cb, LV_EVENT_VALUE_CHANGED, view);
 
+	view->dtg_btn = lv_button_create(view->clock_panel);
+	lv_obj_set_size(view->dtg_btn, CLOCK_UI_TZ_DD_WIDTH_PX, CLOCK_UI_DTG_BTN_HEIGHT_PX);
+	lv_obj_set_style_bg_color(view->dtg_btn, lv_color_hex(CLOCK_UI_COLOR_BG), LV_PART_MAIN);
+	lv_obj_set_style_bg_opa(view->dtg_btn, LV_OPA_COVER, LV_PART_MAIN);
+	lv_obj_set_style_border_color(view->dtg_btn, lv_color_hex(CLOCK_UI_COLOR_BORDER),
+				      LV_PART_MAIN);
+	lv_obj_set_style_border_width(view->dtg_btn, CLOCK_UI_CARD_BORDER_PX, LV_PART_MAIN);
+	lv_obj_set_style_radius(view->dtg_btn, CLOCK_UI_TZ_DD_RADIUS_PX, LV_PART_MAIN);
+	lv_obj_set_style_shadow_width(view->dtg_btn, 0, LV_PART_MAIN);
+	lv_obj_set_style_bg_color(view->dtg_btn, lv_color_hex(CLOCK_UI_COLOR_CARD),
+				  (lv_style_selector_t)LV_PART_MAIN |
+				  (lv_style_selector_t)LV_STATE_PRESSED);
+	lv_obj_set_style_border_color(view->dtg_btn, lv_color_hex(CLOCK_UI_COLOR_TEXT_ACCENT),
+				      (lv_style_selector_t)LV_PART_MAIN |
+				      (lv_style_selector_t)LV_STATE_PRESSED);
+	lv_obj_align(view->dtg_btn, LV_ALIGN_BOTTOM_RIGHT,
+		     CLOCK_UI_TZ_DD_X_OFFSET_PX, CLOCK_UI_DTG_BTN_Y_OFFSET_PX);
+	lv_obj_add_event_cb(view->dtg_btn, dtg_btn_event_cb, LV_EVENT_CLICKED, view);
+
+	view->dtg_btn_label = lv_label_create(view->dtg_btn);
+	lv_obj_set_style_text_font(view->dtg_btn_label, &lv_font_montserrat_16, LV_PART_MAIN);
+	lv_obj_set_style_text_color(view->dtg_btn_label,
+				    lv_color_hex(CLOCK_UI_COLOR_TEXT_PRIMARY), LV_PART_MAIN);
+	lv_label_set_text(view->dtg_btn_label, dtg_format_button_text(view->dtg_format));
+	lv_obj_center(view->dtg_btn_label);
+
 	view->date_label = lv_label_create(view->clock_panel);
 	lv_obj_set_style_text_font(view->date_label, &lv_font_montserrat_24, LV_PART_MAIN);
 	lv_obj_set_style_text_color(view->date_label,
 				    lv_color_hex(CLOCK_UI_COLOR_TEXT_SECONDARY), LV_PART_MAIN);
+	lv_obj_set_width(view->date_label, CLOCK_UI_DATE_WIDTH_PX);
+	lv_label_set_long_mode(view->date_label, LV_LABEL_LONG_MODE_DOTS);
 	lv_label_set_text(view->date_label, "Waiting for NTP sync...");
-	lv_obj_align(view->date_label, LV_ALIGN_BOTTOM_MID, 0, CLOCK_UI_DATE_Y_OFFSET_PX);
+	lv_obj_align(view->date_label, LV_ALIGN_BOTTOM_LEFT,
+		     CLOCK_UI_TIME_X_OFFSET_PX, CLOCK_UI_DATE_Y_OFFSET_PX);
 
 	/* Footer network & NTP diagnostics panel */
 	view->info_panel = lv_obj_create(view->screen);
@@ -361,7 +443,8 @@ void clock_ui_verbose_create(struct clock_ui_verbose_view *view,
 
 void clock_ui_verbose_render(struct clock_ui_verbose_view *view,
 			     const struct clock_ui_state *state,
-			     int8_t utc_offset_hours)
+			     int8_t utc_offset_hours,
+			     enum clock_ui_dtg_format dtg_format)
 {
 	char time_buf[CLOCK_UI_TIME_BUF_LEN];
 	char date_buf[CLOCK_UI_DATE_BUF_LEN];
@@ -384,6 +467,9 @@ void clock_ui_verbose_render(struct clock_ui_verbose_view *view,
 			lv_dropdown_set_selected(view->tz_dropdown, expected_idx);
 		}
 	}
+
+	view->dtg_format = dtg_format;
+	clock_ui_update_label(view->dtg_btn_label, dtg_format_button_text(dtg_format));
 
 	clock_ui_format_time_and_date(state, utc_offset_hours,
 				      time_buf, sizeof(time_buf),

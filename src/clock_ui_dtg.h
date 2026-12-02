@@ -13,7 +13,10 @@
 #ifndef CLOCK_UI_DTG_H_
 #define CLOCK_UI_DTG_H_
 
+#include <stdint.h>
 #include <lvgl.h>
+
+#include "clock_ui_common.h"
 
 struct clock_ui_state;
 
@@ -32,8 +35,10 @@ struct clock_ui_dtg_view {
 	lv_obj_t *header_label;
 	lv_obj_t *dtg_time_label;
 	lv_obj_t *dtg_date_label;
+	lv_obj_t *local_label;
 	lv_obj_t *footer_label;
 	lv_obj_t *subsec_dot;
+	enum clock_ui_dtg_format active_format;
 	clock_ui_dtg_tap_cb_t tap_cb;
 	void *tap_user_data;
 };
@@ -44,23 +49,30 @@ struct clock_ui_dtg_view {
  * Caller must hold the LVGL lock.
  *
  * @param view Pointer to the DTG view structure.
+ * @param initial_dtg_format Initial DTG digit precision (6-digit or 8-digit).
  * @param tap_cb Callback invoked when the screen is tapped, or NULL.
  * @param tap_user_data Opaque pointer passed to @p tap_cb.
  */
 void clock_ui_dtg_create(struct clock_ui_dtg_view *view,
+			 enum clock_ui_dtg_format initial_dtg_format,
 			 clock_ui_dtg_tap_cb_t tap_cb,
 			 void *tap_user_data);
 
 /**
  * @brief Update the military Date-Time Group (Zulu) screen from the current clock state.
  *
- * Always renders pure UTC (Zulu) regardless of any local display timezone offset.
+ * Renders the primary DTG in pure UTC (Zulu) using @p dtg_format (6 or 8 digits),
+ * and displays the local zone time adjusted by @p utc_offset_hours above the DOY footer.
  * Caller must hold the LVGL lock.
  *
  * @param view Pointer to the DTG view structure.
  * @param state Pointer to the current clock state snapshot.
+ * @param utc_offset_hours Selected signed whole-hour local offset from UTC (-12..+14).
+ * @param dtg_format Selected DTG digit precision (6-digit or 8-digit).
  */
 void clock_ui_dtg_render(struct clock_ui_dtg_view *view,
-			 const struct clock_ui_state *state);
+			 const struct clock_ui_state *state,
+			 int8_t utc_offset_hours,
+			 enum clock_ui_dtg_format dtg_format);
 
 #endif /* CLOCK_UI_DTG_H_ */

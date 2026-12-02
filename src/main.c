@@ -345,12 +345,24 @@ static void on_ui_tz_changed(int8_t offset_hours, void *user_data)
 	clock_settings_save_tz_async(&ctx->settings_ctx, offset_hours);
 }
 
+static void on_ui_dtg_changed(enum clock_ui_dtg_format dtg_format, void *user_data)
+{
+	struct app_clock_ctx *ctx = (struct app_clock_ctx *)user_data;
+
+	if (ctx == NULL) {
+		return;
+	}
+
+	clock_settings_save_dtg_async(&ctx->settings_ctx, dtg_format);
+}
+
 int main(void)
 {
 	static struct app_clock_ctx app_ctx;
 	struct clock_ui_state snapshot;
 	uint64_t last_displayed_frame = 0ULL;
 	int8_t saved_tz_offset = CLOCK_UI_TZ_DEFAULT_HOURS;
+	enum clock_ui_dtg_format saved_dtg_format = CLOCK_UI_DTG_FMT_DEFAULT;
 	int ret;
 
 	memset(&app_ctx, 0, sizeof(app_ctx));
@@ -361,14 +373,18 @@ int main(void)
 		 "%s", CONFIG_APP_SNTP_SERVER_ADDRESS);
 	app_ctx.state_dirty = true;
 
-	ret = clock_settings_init(&app_ctx.settings_ctx, &saved_tz_offset);
+	ret = clock_settings_init(&app_ctx.settings_ctx, &saved_tz_offset,
+				  &saved_dtg_format);
 	if (ret < 0) {
-		LOG_WRN("Continuing without timezone persistence (err %d)", ret);
+		LOG_WRN("Continuing without settings persistence (err %d)", ret);
 		saved_tz_offset = CLOCK_UI_TZ_DEFAULT_HOURS;
+		saved_dtg_format = CLOCK_UI_DTG_FMT_DEFAULT;
 	}
 
-	ret = clock_ui_init(&app_ctx.ui_ctx, saved_tz_offset,
-			    on_ui_tz_changed, &app_ctx);
+	ret = clock_ui_init(&app_ctx.ui_ctx,
+			    saved_tz_offset, saved_dtg_format,
+			    on_ui_tz_changed, &app_ctx,
+			    on_ui_dtg_changed, &app_ctx);
 	if (ret < 0) {
 		LOG_ERR("Clock UI initialisation failed (err %d)", ret);
 		return ret;

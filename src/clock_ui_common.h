@@ -60,6 +60,17 @@ struct clock_ui_state;
 #define CLOCK_UI_TZ_BUF_LEN		24U
 
 /**
+ * @brief Military Date-Time Group (DTG) digit precision format per ACP 121.
+ */
+enum clock_ui_dtg_format {
+	CLOCK_UI_DTG_FMT_6_DIGIT = 6,
+	CLOCK_UI_DTG_FMT_8_DIGIT = 8
+};
+
+/** @brief Default military DTG format (extended 8-digit with seconds). */
+#define CLOCK_UI_DTG_FMT_DEFAULT	CLOCK_UI_DTG_FMT_8_DIGIT
+
+/**
  * @brief Update an LVGL label only when its text content differs.
  *
  * @param label Pointer to the LVGL label widget.
