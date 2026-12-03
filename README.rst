@@ -33,6 +33,26 @@ three views: Verbose -> Large Clock -> Military DTG -> Verbose.
   Day of Year (``DOY``), UTC ISO date, stratum, and the bottom-edge
   sub-second indicator.
 
+.. list-table::
+   :widths: 50 50
+
+   * - .. image:: docs/images/verbose_view.jpg
+          :alt: Verbose view on FRDM-MCXE31B with LCD-PAR-S035
+
+       Verbose view on FRDM-MCXE31B with LCD-PAR-S035.
+     - .. image:: docs/images/large_clock_view.jpg
+          :alt: Large Clock view showing local time and NATO timezone
+
+       Large Clock view.
+   * - .. image:: docs/images/dtg_view.jpg
+          :alt: Military DTG (Zulu) view in 6-digit format on FRDM-MCXE31B
+
+       Military DTG (Zulu) view (6-digit format).
+     - .. image:: docs/images/dtg_view_dark.jpg
+          :alt: Military DTG (Zulu) view in low light
+
+       Military DTG (Zulu) view in low light.
+
 Networking and Timekeeping
 **************************
 

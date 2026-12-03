@@ -1,5 +1,6 @@
 build
-docs
+docs/*
+!docs/images/
 XcodeWorkspace.xcworkspace
 .DS_Store
 .git
